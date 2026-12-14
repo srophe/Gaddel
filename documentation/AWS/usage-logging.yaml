@@ -1,0 +1,502 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Gaddel site usage logging. Central log bucket (13 month retention), CloudFront
+  standard logging v2 (Parquet) for every Gaddel distribution, API Gateway access
+  logs and the account-level API Gateway CloudWatch role.
+  DRAFT - review before deploying. Must be deployed in us-east-1.
+
+Parameters:
+  LogBucketName:
+    Type: String
+    Default: gaddel-usage-logs-385982638687
+  RetentionDays:
+    Type: Number
+    Default: 396
+    Description: Roughly 13 months for S3 objects.
+  ApiLogRetentionDays:
+    Type: Number
+    Default: 400
+    AllowedValues: [365, 400, 545]
+    Description: Closest CloudWatch Logs retention value to 13 months.
+
+Resources:
+  UsageLogBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Ref LogBucketName
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-after-13-months
+            Status: Enabled
+            ExpirationInDays: !Ref RetentionDays
+          - Id: abort-incomplete-uploads
+            Status: Enabled
+            AbortIncompleteMultipartUpload: {DaysAfterInitiation: 7}
+
+  UsageLogBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref UsageLogBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowLogDelivery
+            Effect: Allow
+            Principal: {Service: delivery.logs.amazonaws.com}
+            Action: s3:PutObject
+            Resource: !Sub "${UsageLogBucket.Arn}/cloudfront/*"
+            Condition:
+              StringEquals: {"aws:SourceAccount": !Ref "AWS::AccountId", "s3:x-amz-acl": bucket-owner-full-control}
+              ArnLike: {"aws:SourceArn": !Sub "arn:aws:logs:${AWS::Region}:${AWS::AccountId}:delivery-source:*"}
+          # Classic ALB access logs (us-east-1 ELB service account)
+          - Sid: AllowAlbLogDelivery
+            Effect: Allow
+            Principal: {AWS: "arn:aws:iam::127311923021:root"}
+            Action: s3:PutObject
+            Resource: !Sub "${UsageLogBucket.Arn}/alb/AWSLogs/${AWS::AccountId}/*"
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: s3:*
+            Resource: [!GetAtt UsageLogBucket.Arn, !Sub "${UsageLogBucket.Arn}/*"]
+            Condition: {Bool: {"aws:SecureTransport": false}}
+
+  CloudFrontLogDestination:
+    Type: AWS::Logs::DeliveryDestination
+    Properties:
+      Name: gaddel-usage-logs-s3
+      OutputFormat: parquet
+      DestinationResourceArn: !GetAtt UsageLogBucket.Arn
+
+  SyriacaLogSource:
+    Type: AWS::Logs::DeliverySource
+    Properties:
+      Name: cf-E39SYIEQIENS8U
+      LogType: ACCESS_LOGS
+      ResourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/E39SYIEQIENS8U"
+  SyriacaLogDelivery:
+    Type: AWS::Logs::Delivery
+    DependsOn: UsageLogBucketPolicy
+    Properties:
+      DeliverySourceName: !Ref SyriacaLogSource
+      DeliveryDestinationArn: !GetAtt CloudFrontLogDestination.Arn
+      S3EnableHiveCompatiblePath: true
+      S3SuffixPath: "cloudfront/Syriaca"
+      RecordFields:
+        - "timestamp"
+        - "DistributionId"
+        - "date"
+        - "time"
+        - "x-edge-location"
+        - "sc-bytes"
+        - "c-ip"
+        - "cs-method"
+        - "cs(Host)"
+        - "cs-uri-stem"
+        - "sc-status"
+        - "cs(Referer)"
+        - "cs(User-Agent)"
+        - "cs-uri-query"
+        - "x-edge-result-type"
+        - "x-edge-request-id"
+        - "x-host-header"
+        - "cs-protocol"
+        - "cs-bytes"
+        - "time-taken"
+        - "x-forwarded-for"
+        - "ssl-protocol"
+        - "x-edge-response-result-type"
+        - "time-to-first-byte"
+        - "x-edge-detailed-result-type"
+        - "sc-content-type"
+        - "c-country"
+        - "cache-behavior-path-pattern"
+
+  SpearLogSource:
+    Type: AWS::Logs::DeliverySource
+    Properties:
+      Name: cf-E254E89G1FZS03
+      LogType: ACCESS_LOGS
+      ResourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/E254E89G1FZS03"
+  SpearLogDelivery:
+    Type: AWS::Logs::Delivery
+    DependsOn: UsageLogBucketPolicy
+    Properties:
+      DeliverySourceName: !Ref SpearLogSource
+      DeliveryDestinationArn: !GetAtt CloudFrontLogDestination.Arn
+      S3EnableHiveCompatiblePath: true
+      S3SuffixPath: "cloudfront/Spear"
+      RecordFields:
+        - "timestamp"
+        - "DistributionId"
+        - "date"
+        - "time"
+        - "x-edge-location"
+        - "sc-bytes"
+        - "c-ip"
+        - "cs-method"
+        - "cs(Host)"
+        - "cs-uri-stem"
+        - "sc-status"
+        - "cs(Referer)"
+        - "cs(User-Agent)"
+        - "cs-uri-query"
+        - "x-edge-result-type"
+        - "x-edge-request-id"
+        - "x-host-header"
+        - "cs-protocol"
+        - "cs-bytes"
+        - "time-taken"
+        - "x-forwarded-for"
+        - "ssl-protocol"
+        - "x-edge-response-result-type"
+        - "time-to-first-byte"
+        - "x-edge-detailed-result-type"
+        - "sc-content-type"
+        - "c-country"
+        - "cache-behavior-path-pattern"
+
+  CaesareaLogSource:
+    Type: AWS::Logs::DeliverySource
+    Properties:
+      Name: cf-E1MGY3FV31OZQ1
+      LogType: ACCESS_LOGS
+      ResourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/E1MGY3FV31OZQ1"
+  CaesareaLogDelivery:
+    Type: AWS::Logs::Delivery
+    DependsOn: UsageLogBucketPolicy
+    Properties:
+      DeliverySourceName: !Ref CaesareaLogSource
+      DeliveryDestinationArn: !GetAtt CloudFrontLogDestination.Arn
+      S3EnableHiveCompatiblePath: true
+      S3SuffixPath: "cloudfront/Caesarea"
+      RecordFields:
+        - "timestamp"
+        - "DistributionId"
+        - "date"
+        - "time"
+        - "x-edge-location"
+        - "sc-bytes"
+        - "c-ip"
+        - "cs-method"
+        - "cs(Host)"
+        - "cs-uri-stem"
+        - "sc-status"
+        - "cs(Referer)"
+        - "cs(User-Agent)"
+        - "cs-uri-query"
+        - "x-edge-result-type"
+        - "x-edge-request-id"
+        - "x-host-header"
+        - "cs-protocol"
+        - "cs-bytes"
+        - "time-taken"
+        - "x-forwarded-for"
+        - "ssl-protocol"
+        - "x-edge-response-result-type"
+        - "time-to-first-byte"
+        - "x-edge-detailed-result-type"
+        - "sc-content-type"
+        - "c-country"
+        - "cache-behavior-path-pattern"
+
+  HugoyeLogSource:
+    Type: AWS::Logs::DeliverySource
+    Properties:
+      Name: cf-E1XZDXIRZ5944N
+      LogType: ACCESS_LOGS
+      ResourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/E1XZDXIRZ5944N"
+  HugoyeLogDelivery:
+    Type: AWS::Logs::Delivery
+    DependsOn: UsageLogBucketPolicy
+    Properties:
+      DeliverySourceName: !Ref HugoyeLogSource
+      DeliveryDestinationArn: !GetAtt CloudFrontLogDestination.Arn
+      S3EnableHiveCompatiblePath: true
+      S3SuffixPath: "cloudfront/Hugoye"
+      RecordFields:
+        - "timestamp"
+        - "DistributionId"
+        - "date"
+        - "time"
+        - "x-edge-location"
+        - "sc-bytes"
+        - "c-ip"
+        - "cs-method"
+        - "cs(Host)"
+        - "cs-uri-stem"
+        - "sc-status"
+        - "cs(Referer)"
+        - "cs(User-Agent)"
+        - "cs-uri-query"
+        - "x-edge-result-type"
+        - "x-edge-request-id"
+        - "x-host-header"
+        - "cs-protocol"
+        - "cs-bytes"
+        - "time-taken"
+        - "x-forwarded-for"
+        - "ssl-protocol"
+        - "x-edge-response-result-type"
+        - "time-to-first-byte"
+        - "x-edge-detailed-result-type"
+        - "sc-content-type"
+        - "c-country"
+        - "cache-behavior-path-pattern"
+
+  BritishLibraryLogSource:
+    Type: AWS::Logs::DeliverySource
+    Properties:
+      Name: cf-EVTI8USWUK87Y
+      LogType: ACCESS_LOGS
+      ResourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/EVTI8USWUK87Y"
+  BritishLibraryLogDelivery:
+    Type: AWS::Logs::Delivery
+    DependsOn: UsageLogBucketPolicy
+    Properties:
+      DeliverySourceName: !Ref BritishLibraryLogSource
+      DeliveryDestinationArn: !GetAtt CloudFrontLogDestination.Arn
+      S3EnableHiveCompatiblePath: true
+      S3SuffixPath: "cloudfront/BritishLibrary"
+      RecordFields:
+        - "timestamp"
+        - "DistributionId"
+        - "date"
+        - "time"
+        - "x-edge-location"
+        - "sc-bytes"
+        - "c-ip"
+        - "cs-method"
+        - "cs(Host)"
+        - "cs-uri-stem"
+        - "sc-status"
+        - "cs(Referer)"
+        - "cs(User-Agent)"
+        - "cs-uri-query"
+        - "x-edge-result-type"
+        - "x-edge-request-id"
+        - "x-host-header"
+        - "cs-protocol"
+        - "cs-bytes"
+        - "time-taken"
+        - "x-forwarded-for"
+        - "ssl-protocol"
+        - "x-edge-response-result-type"
+        - "time-to-first-byte"
+        - "x-edge-detailed-result-type"
+        - "sc-content-type"
+        - "c-country"
+        - "cache-behavior-path-pattern"
+
+  SyriacCorpusLogSource:
+    Type: AWS::Logs::DeliverySource
+    Properties:
+      Name: cf-E2EEETHBW0A4TB
+      LogType: ACCESS_LOGS
+      ResourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/E2EEETHBW0A4TB"
+  SyriacCorpusLogDelivery:
+    Type: AWS::Logs::Delivery
+    DependsOn: UsageLogBucketPolicy
+    Properties:
+      DeliverySourceName: !Ref SyriacCorpusLogSource
+      DeliveryDestinationArn: !GetAtt CloudFrontLogDestination.Arn
+      S3EnableHiveCompatiblePath: true
+      S3SuffixPath: "cloudfront/SyriacCorpus"
+      RecordFields:
+        - "timestamp"
+        - "DistributionId"
+        - "date"
+        - "time"
+        - "x-edge-location"
+        - "sc-bytes"
+        - "c-ip"
+        - "cs-method"
+        - "cs(Host)"
+        - "cs-uri-stem"
+        - "sc-status"
+        - "cs(Referer)"
+        - "cs(User-Agent)"
+        - "cs-uri-query"
+        - "x-edge-result-type"
+        - "x-edge-request-id"
+        - "x-host-header"
+        - "cs-protocol"
+        - "cs-bytes"
+        - "time-taken"
+        - "x-forwarded-for"
+        - "ssl-protocol"
+        - "x-edge-response-result-type"
+        - "time-to-first-byte"
+        - "x-edge-detailed-result-type"
+        - "sc-content-type"
+        - "c-country"
+        - "cache-behavior-path-pattern"
+
+  GedshLogSource:
+    Type: AWS::Logs::DeliverySource
+    Properties:
+      Name: cf-E2SKN9GUI0VAVF
+      LogType: ACCESS_LOGS
+      ResourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/E2SKN9GUI0VAVF"
+  GedshLogDelivery:
+    Type: AWS::Logs::Delivery
+    DependsOn: UsageLogBucketPolicy
+    Properties:
+      DeliverySourceName: !Ref GedshLogSource
+      DeliveryDestinationArn: !GetAtt CloudFrontLogDestination.Arn
+      S3EnableHiveCompatiblePath: true
+      S3SuffixPath: "cloudfront/Gedsh"
+      RecordFields:
+        - "timestamp"
+        - "DistributionId"
+        - "date"
+        - "time"
+        - "x-edge-location"
+        - "sc-bytes"
+        - "c-ip"
+        - "cs-method"
+        - "cs(Host)"
+        - "cs-uri-stem"
+        - "sc-status"
+        - "cs(Referer)"
+        - "cs(User-Agent)"
+        - "cs-uri-query"
+        - "x-edge-result-type"
+        - "x-edge-request-id"
+        - "x-host-header"
+        - "cs-protocol"
+        - "cs-bytes"
+        - "time-taken"
+        - "x-forwarded-for"
+        - "ssl-protocol"
+        - "x-edge-response-result-type"
+        - "time-to-first-byte"
+        - "x-edge-detailed-result-type"
+        - "sc-content-type"
+        - "c-country"
+        - "cache-behavior-path-pattern"
+
+  TranslationsLogSource:
+    Type: AWS::Logs::DeliverySource
+    Properties:
+      Name: cf-E1HVBPZZU7VVGQ
+      LogType: ACCESS_LOGS
+      ResourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/E1HVBPZZU7VVGQ"
+  TranslationsLogDelivery:
+    Type: AWS::Logs::Delivery
+    DependsOn: UsageLogBucketPolicy
+    Properties:
+      DeliverySourceName: !Ref TranslationsLogSource
+      DeliveryDestinationArn: !GetAtt CloudFrontLogDestination.Arn
+      S3EnableHiveCompatiblePath: true
+      S3SuffixPath: "cloudfront/Translations"
+      RecordFields:
+        - "timestamp"
+        - "DistributionId"
+        - "date"
+        - "time"
+        - "x-edge-location"
+        - "sc-bytes"
+        - "c-ip"
+        - "cs-method"
+        - "cs(Host)"
+        - "cs-uri-stem"
+        - "sc-status"
+        - "cs(Referer)"
+        - "cs(User-Agent)"
+        - "cs-uri-query"
+        - "x-edge-result-type"
+        - "x-edge-request-id"
+        - "x-host-header"
+        - "cs-protocol"
+        - "cs-bytes"
+        - "time-taken"
+        - "x-forwarded-for"
+        - "ssl-protocol"
+        - "x-edge-response-result-type"
+        - "time-to-first-byte"
+        - "x-edge-detailed-result-type"
+        - "sc-content-type"
+        - "c-country"
+        - "cache-behavior-path-pattern"
+
+  ArchitecturaSinicaLogSource:
+    Type: AWS::Logs::DeliverySource
+    Properties:
+      Name: cf-E3DXER72Y00H9P
+      LogType: ACCESS_LOGS
+      ResourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/E3DXER72Y00H9P"
+  ArchitecturaSinicaLogDelivery:
+    Type: AWS::Logs::Delivery
+    DependsOn: UsageLogBucketPolicy
+    Properties:
+      DeliverySourceName: !Ref ArchitecturaSinicaLogSource
+      DeliveryDestinationArn: !GetAtt CloudFrontLogDestination.Arn
+      S3EnableHiveCompatiblePath: true
+      S3SuffixPath: "cloudfront/ArchitecturaSinica"
+      RecordFields:
+        - "timestamp"
+        - "DistributionId"
+        - "date"
+        - "time"
+        - "x-edge-location"
+        - "sc-bytes"
+        - "c-ip"
+        - "cs-method"
+        - "cs(Host)"
+        - "cs-uri-stem"
+        - "sc-status"
+        - "cs(Referer)"
+        - "cs(User-Agent)"
+        - "cs-uri-query"
+        - "x-edge-result-type"
+        - "x-edge-request-id"
+        - "x-host-header"
+        - "cs-protocol"
+        - "cs-bytes"
+        - "time-taken"
+        - "x-forwarded-for"
+        - "ssl-protocol"
+        - "x-edge-response-result-type"
+        - "time-to-first-byte"
+        - "x-edge-detailed-result-type"
+        - "sc-content-type"
+        - "c-country"
+        - "cache-behavior-path-pattern"
+
+  ApiGatewayCloudWatchRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: apigateway.amazonaws.com}
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonAPIGatewayPushToCloudWatchLogs
+  # Account-wide setting: lets every REST API in this region write logs.
+  ApiGatewayAccount:
+    Type: AWS::ApiGateway::Account
+    Properties:
+      CloudWatchRoleArn: !GetAtt ApiGatewayCloudWatchRole.Arn
+
+  ApiAccessLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /gaddel/apigw/opensearch-api/access
+      RetentionInDays: !Ref ApiLogRetentionDays
+
+Outputs:
+  LogBucket: {Value: !Ref UsageLogBucket}
+  ApiAccessLogGroupArn: {Value: !GetAtt ApiAccessLogGroup.Arn}
