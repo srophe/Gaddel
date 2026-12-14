@@ -4,7 +4,7 @@ Window: 2026-11-01 to 2026-11-30 (one full calendar month, 30 days, UTC). Retrie
 
 ## Requests by site
 
-| Site | Domains on the distribution | CloudFront ID | Requests (Nov 2026) | Share | Avg per day |
+| Site | Domains on the distribution | Requests (Nov 2026) | Share | Avg per day |
 |---|---|---|---:|---:|---:|
 | Syriaca.org | syriaca.org, www.syriaca.org, dev.syriaca.org | 3,915,480 | 38.4% | 130,516 |
 | SPEAR (Spear-Prosop) | spear-prosop.org, dev.spear-prosop.org |  2,356,774 | 23.1% | 78,559 |
