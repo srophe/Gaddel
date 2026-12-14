@@ -4,18 +4,18 @@ Window: 2026-11-01 to 2026-11-30 (one full calendar month, 30 days, UTC). Retrie
 
 ## Requests by site
 
-| Site | Domains on the distribution | Requests (Nov 2026) | Share | Avg per day |
-|---|---|---|---:|---:|
-| Syriaca.org | syriaca.org, www.syriaca.org, dev.syriaca.org | 3,915,480 | 38.4% | 130,516 |
-| SPEAR (Spear-Prosop) | spear-prosop.org, dev.spear-prosop.org |  2,356,774 | 23.1% | 78,559 |
-| Caesarea Maritima | caesarea-maritima.org | 1,109,235 | 10.9% | 36,974 |
-| Syriac Corpus | syriaccorpus.org, dev.syriaccorpus.org | 855,778 | 8.4% | 28,526 |
-| GEDSH | gedsh.bethmardutho.org  | 849,026 | 8.3% | 28,301 |
-| British Library (Syriac) | bl.syriac.uk, dev-bl.syriac.uk | 642,840 | 6.3% | 21,428 |
+| Site | Domains on the distribution | Requests (Nov 2026) | Avg per day |
+|---|---|---|---:|
+| Syriaca.org | syriaca.org, www.syriaca.org, dev.syriaca.org | 3,915,480 | 130,516 |
+| SPEAR (Spear-Prosop) | spear-prosop.org, dev.spear-prosop.org |  2,356,774 |78,559 |
+| Caesarea Maritima | caesarea-maritima.org | 1,109,235 | 36,974 |
+| Syriac Corpus | syriaccorpus.org, dev.syriaccorpus.org | 855,778 | 28,526 |
+| GEDSH | gedsh.bethmardutho.org  | 849,026 | 28,301 |
+| British Library (Syriac) | bl.syriac.uk, dev-bl.syriac.uk | 642,840 | 21,428 |
 | Hugoye | hugoye.bethmardutho.org | 461,563 | 4.5% | 15,385 |
-| Gaddel Translations | gaddel-translations.vanderbilt-digital-lab.io | 2,282 | 0.02% | 76 |
-| Architectura Sinica (new site) | architecturasinica.vanderbilt-digital-lab.io | 220 | <0.01% | 7 |
-| **Total** | | | **10,193,198** | 100% | 339,773 |
+| Gaddel Translations | gaddel-translations.vanderbilt-digital-lab.io | 2,282 | 76 |
+| Architectura Sinica (new site) | architecturasinica.vanderbilt-digital-lab.io | 220 | 7 |
+| **Total** | | | **10,193,198** | 339,773 |
 
 ```text
 Syriaca.org         ████████████████████████████████████████████ 3,915,480
@@ -37,21 +37,21 @@ xychart-beta
     bar [3915, 2357, 1109, 856, 849, 643, 462]
 ```
 
-Translations (2,282) and Architectura Sinica (220) are left off the Mermaid chart because they are too small to see.
+Translations (2,282) and Architectura Sinica (220) are left off because they are too small to see.
 
 ## Source of the data
 
 - **Metric:** the CloudWatch metric `Requests` in the `AWS/CloudFront` namespace, statistic `Sum`, dimensions `DistributionId` and `Region=Global`.
 - **How it was pulled:** one `aws cloudwatch get-metric-statistics` call per distribution per metric, with a one-day period for the 450 days ending 2026-12-14 (`site-usage-daily.csv`). The monthly figure is the sum of the 30 daily values from 2026-11-01 to 2026-11-30. CloudWatch returns no data point for a day with no requests, so those days count as zero: Translations had requests on 14 of the 30 days and Architectura Sinica on 5.
-- **Which sites:** the 9 CloudFront distributions that serve Gaddel static sites. A tenth distribution (`playnicely-videos`) belongs to another project and is excluded.
+- **Which sites:** the 9 CloudFront distributions that serve Gaddel static sites. 
 - **Cost and setup:** these metrics are free and on by default. No logging had to be enabled to get them.
-- **Site names:** taken from the CloudFront aliases and S3 origin names (`srophe-syriaca-front-end`, `gaddel-syriaccorpus-site`, and so on). The mapping of distribution to site is my reading of those names.
+
 
 ## What the numbers mean
 
 A "request" is one HTTP request that reached CloudFront. That includes HTML pages, JSON data files, JavaScript, CSS, images and fonts. One person opening one page typically produces several requests. A search done in the browser against JSON files also produces requests, one per JSON file fetched.
 
-These figures show relative load. They are **not** page views, visits or unique users.
+These figures show use. They are **not** page views, visits or unique users.
 
 ## Limitations
 
@@ -125,7 +125,7 @@ Named bots seen include Applebot (12,715 requests in the top label combination),
 - **The WAF labels come from WAF-evaluated requests, which are all requests to that distribution, including images and JSON.** Counts are requests, not people.
 
 
-## Legacy sites (ECS behind the Divinity-Srophe-ALB)
+## Legacy sites 
 
 ### Source
 
