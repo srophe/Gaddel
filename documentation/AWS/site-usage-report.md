@@ -9,11 +9,11 @@
 | Syriaca.org | 38.8 million | CloudFront |
 | SPEAR | 22.4 million | CloudFront |
 | Beth Qatraye gazetteer | 19.7 million | ALB (answered by the app) |
-| Syriac Corpus | about 17.6 million (low confidence) | CloudFront |
+| Syriac Corpus | about 17.6 million | CloudFront |
 | Caesarea Maritima | 14.0 million | CloudFront |
 | Architectura Sinica dev (legacy) | 11.5 million | ALB (answered by the app) |
-| GEDSH | about 9.2 million (low confidence) | CloudFront |
-| British Library | about 6.4 million (low confidence) | CloudFront |
+| GEDSH | about 9.2 million | CloudFront |
+| British Library | about 6.4 million  | CloudFront |
 | Hugoye | 4.8 million | CloudFront |
 | Gaddel Translations | 4,900 | CloudFront |
 | Architectura Sinica (new dev) | 2,800 | CloudFront |
