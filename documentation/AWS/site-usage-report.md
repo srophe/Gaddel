@@ -1,21 +1,20 @@
 # Gaddel site usage: CloudFront requests, November 2026
 
 Window: 2026-11-01 to 2026-11-30 (one full calendar month, 30 days, UTC). Retrieved 2026-12-14.
-Account: 385982638687 (AWS profile `cas-dhc`), region us-east-1.
 
 ## Requests by site
 
 | Site | Domains on the distribution | CloudFront ID | Requests (Nov 2026) | Share | Avg per day |
 |---|---|---|---:|---:|---:|
-| Syriaca.org | syriaca.org, www.syriaca.org, dev.syriaca.org | E39SYIEQIENS8U | 3,915,480 | 38.4% | 130,516 |
-| SPEAR (Spear-Prosop) | spear-prosop.org, dev.spear-prosop.org | E254E89G1FZS03 | 2,356,774 | 23.1% | 78,559 |
-| Caesarea Maritima | caesarea-maritima.org | E1MGY3FV31OZQ1 | 1,109,235 | 10.9% | 36,974 |
-| Syriac Corpus | syriaccorpus.org, dev.syriaccorpus.org | E2EEETHBW0A4TB | 855,778 | 8.4% | 28,526 |
-| GEDSH | gedsh.bethmardutho.org | E2SKN9GUI0VAVF | 849,026 | 8.3% | 28,301 |
-| British Library (Syriac) | bl.syriac.uk, dev-bl.syriac.uk | EVTI8USWUK87Y | 642,840 | 6.3% | 21,428 |
-| Hugoye | hugoye.bethmardutho.org | E1XZDXIRZ5944N | 461,563 | 4.5% | 15,385 |
-| Gaddel Translations | gaddel-translations.vanderbilt-digital-lab.io | E1HVBPZZU7VVGQ | 2,282 | 0.02% | 76 |
-| Architectura Sinica (new site) | architecturasinica.vanderbilt-digital-lab.io | E3DXER72Y00H9P | 220 | <0.01% | 7 |
+| Syriaca.org | syriaca.org, www.syriaca.org, dev.syriaca.org | 3,915,480 | 38.4% | 130,516 |
+| SPEAR (Spear-Prosop) | spear-prosop.org, dev.spear-prosop.org |  2,356,774 | 23.1% | 78,559 |
+| Caesarea Maritima | caesarea-maritima.org | 1,109,235 | 10.9% | 36,974 |
+| Syriac Corpus | syriaccorpus.org, dev.syriaccorpus.org | 855,778 | 8.4% | 28,526 |
+| GEDSH | gedsh.bethmardutho.org  | 849,026 | 8.3% | 28,301 |
+| British Library (Syriac) | bl.syriac.uk, dev-bl.syriac.uk | 642,840 | 6.3% | 21,428 |
+| Hugoye | hugoye.bethmardutho.org | 461,563 | 4.5% | 15,385 |
+| Gaddel Translations | gaddel-translations.vanderbilt-digital-lab.io | 2,282 | 0.02% | 76 |
+| Architectura Sinica (new site) | architecturasinica.vanderbilt-digital-lab.io | 220 | <0.01% | 7 |
 | **Total** | | | **10,193,198** | 100% | 339,773 |
 
 ```text
@@ -50,7 +49,7 @@ Translations (2,282) and Architectura Sinica (220) are left off the Mermaid char
 
 ## What the numbers mean
 
-A "request" is one HTTP request that reached CloudFront. That includes HTML pages, JSON data files, JavaScript, CSS, images and fonts. One person opening one page typically produces many requests. A search done in the browser against JSON files also produces requests, one per JSON file fetched.
+A "request" is one HTTP request that reached CloudFront. That includes HTML pages, JSON data files, JavaScript, CSS, images and fonts. One person opening one page typically produces several requests. A search done in the browser against JSON files also produces requests, one per JSON file fetched.
 
 These figures show relative load. They are **not** page views, visits or unique users.
 
@@ -63,9 +62,9 @@ These figures show relative load. They are **not** page views, visits or unique 
 5. **No geography, referrers, devices or time of day.** CloudWatch metrics do not include them. As of today none of the 10 distributions has access logging, so these cannot be reconstructed for any past period.
 6. **Search usage is invisible in this data.** Most searching is done client side against JSON files, not through the API and OpenSearch. That has two consequences:
    - Search queries and filters never reach AWS, so they are in no log. Only client-side analytics can record them. 
-   - CloudFront access logs will show which JSON files are fetched, which gives a rough signal of search activity (for example, a request for a large index file), but not what was searched for.
-7. **Sites served from two places.** Several of these domains (syriaca.org, syriaccorpus.org, caesarea-maritima.org, gedsh.bethmardutho.org, bl.syriac.uk, spear-prosop.org) also appear in the legacy ALB listener rules (ECS Srophe apps). I did not check DNS. The ALB metrics (see the legacy sites section) show no traffic for Syriaca, Caesarea and SPEAR, so the table above is complete for them. Syriac Corpus, British Library and GEDSH moved from the ALB to CloudFront during Oct to Nov 2026, so older ALB history for them is separate.
-8. **Low-traffic distributions.** The 2,282 and 220 request figures for Translations and Architectura Sinica are on their `vanderbilt-digital-lab.io` domains. The real Architectura Sinica site (`architecturasinica.org`) is not on CloudFront in this account, so the 220 does not describe its usage.
+   - CloudFront access logs will show which JSON files are fetched, which gives a rough signal of search activity (for example, a request for a large index file), but not what was searched for, but requests data do reflect user activity on sites.
+7. **Sites served from two places.** Several of these domains (syriaca.org, syriaccorpus.org, caesarea-maritima.org, gedsh.bethmardutho.org, bl.syriac.uk, spear-prosop.org) also appear in the legacy ALB listener rules (ECS Srophe apps). The ALB metrics (see the legacy sites section) show no traffic for Syriaca, Caesarea and SPEAR, so the table above is complete for them. Syriac Corpus, British Library and GEDSH moved from the ALB to CloudFront during Oct to Nov 2026, so older ALB history for them is separate.
+8. **Low-traffic distributions.** The 2,282 and 220 request figures for Translations and Architectura Sinica are on their `vanderbilt-digital-lab.io` domains-- they are still dev sites. The Architectura Sinica site (`architecturasinica.org`) is not on CloudFront, so the 220 does not describe its usage.
 9. **Metric timing.** CloudWatch may lag by several minutes. The last few minutes before retrieval may be missing.
 10. **Retention.** CloudWatch keeps 1-hour data points for 15 months, and the daily values for 450 days are in `site-usage-daily.csv`.
 
@@ -103,7 +102,7 @@ Observations (not verified against causes):
 
 Partly. No source separates them exactly. The table below shows the best evidence available today, which is the WAF log for the Syriac Corpus distribution (the only distribution with WAF logging and Bot Control).
 
-### Syriac Corpus, last 14 days (CloudWatch Logs Insights on `aws-waf-logs-CloudFrontDistribution-E2EEETHBW0A4TB`)
+### Syriac Corpus, last 14 days
 
 Window covers 1,198,163 requests evaluated by WAF. 1,184,691 were allowed and 13,472 (1.1%) were blocked.
 
