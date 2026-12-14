@@ -1,5 +1,32 @@
-# Gaddel site usage: CloudFront requests, November 2026
+# Gaddel site usage
 
+## Estimated requests per year
+
+| Site | Estimated requests per year | Measured at |
+|---|---:|---|
+| Logar Andes | 83.2 million | ALB (answered by the app) |
+| Architectura Sinica | 43.0 million | ALB (answered by the app) |
+| Syriaca.org | 38.8 million | CloudFront |
+| SPEAR | 22.4 million | CloudFront |
+| Beth Qatraye gazetteer | 19.7 million | ALB (answered by the app) |
+| Syriac Corpus | about 17.6 million (low confidence) | CloudFront |
+| Caesarea Maritima | 14.0 million | CloudFront |
+| Architectura Sinica dev (legacy) | 11.5 million | ALB (answered by the app) |
+| GEDSH | about 9.2 million (low confidence) | CloudFront |
+| British Library | about 6.4 million (low confidence) | CloudFront |
+| Hugoye | 4.8 million | CloudFront |
+| Gaddel Translations | 4,900 | CloudFront |
+| Architectura Sinica (new dev) | 2,800 | CloudFront |
+| SPARQL endpoint  | 487,000 | API Gateway |
+
+How the estimates were made:
+- **Most sites:** the actual total for the last 12 months (December 2025 to November 2026). SPEAR, Translations and the new Architectura Sinica site are also actual 12-month totals, although SPEAR's is dominated by a few bursts (4.9M in May 2026 alone).
+- **Syriac Corpus, GEDSH and British Library** moved from the ALB to CloudFront in autumn 2026, so they have only two full CloudFront months. Their estimate is the October and November 2026 average times 12. These are the least reliable figures and swing with single busy days. Requests to previous sites-- the ALB requests answered-- breakdown is below.
+- **Legacy ECS sites** (Logar Andes, Architectura Sinica, Beth Qatraye) use requests answered by the application, which excludes the requests the load balancer rejected itself. The Architectura Sinica dev figure is the same measure.
+- **The two measures are not comparable.** A CloudFront request is any file fetched (pages, JSON, images), and an ALB request is one call to the application server. Bots are included in both. See the sections below for what each number does and does not mean.
+- The SPARQL endpoint is shown for reference. It is called by Syriaca and SPEAR, so do not add it to their totals.
+
+## Gaddel site usage: CloudFront requests, November 2026
 Window: 2026-11-01 to 2026-11-30 (one full calendar month, 30 days, UTC). Retrieved 2026-12-14.
 
 ## Requests by site
